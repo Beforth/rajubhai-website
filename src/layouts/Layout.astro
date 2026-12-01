@@ -345,8 +345,8 @@ const canonicalURL = "https://rajubhaidabeliwale.com/";
   .book-wrap > .container{position:relative; z-index:1;}
   .book-wrap .section-sub{color:var(--maroon);} /* --muted fails AA on --peach (4.37:1); --maroon clears it at ~5.25:1 */
   .book-grid{display:grid; grid-template-columns:1.2fr 1fr; gap:72px; align-items:center;}
-  /* warm rounded card, soft shadow, colored top edge — sits forward off the peach block */
-  .book-card{background:var(--paper); border-radius:20px; border-top:5px solid var(--orange); padding:40px; box-shadow:0 22px 44px rgba(43,23,18,.16); transition:transform .3s ease, box-shadow .3s ease;}
+  /* warm rounded card with a soft shadow — sits forward off the peach block */
+  .book-card{background:var(--paper); border-radius:20px; padding:40px; box-shadow:0 22px 44px rgba(43,23,18,.16); transition:transform .3s ease, box-shadow .3s ease;}
   .book-card:hover{transform:translateY(-6px); box-shadow:0 30px 54px rgba(43,23,18,.22);}
   .book-card h3{font-family:'Inter',sans-serif; font-weight:700; font-size:15px; color:var(--maroon); margin-bottom:20px;}
   .book-row{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 12px; padding:14px 0; border-bottom:1px solid var(--line); font-size:14px; font-weight:500;}
@@ -364,8 +364,8 @@ const canonicalURL = "https://rajubhaidabeliwale.com/";
   .r-nav-btn:hover{background:var(--ink); color:var(--paper);}
   .reviews-viewport{overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent, black 48px, black calc(100% - 48px), transparent); mask-image:linear-gradient(to right, transparent, black 48px, black calc(100% - 48px), transparent);}
   .reviews-track{display:flex; gap:24px; padding:8px 4px 30px; width:max-content; will-change:transform;}
-  /* warm rounded card, soft shadow, a colored top edge instead of a flat hairline border */
-  .r-card{min-width:296px; max-width:296px; background:var(--paper); border-radius:18px; border-top:4px solid var(--orange); padding:28px 26px; box-shadow:0 16px 32px rgba(43,23,18,.12); position:relative; flex-shrink:0; transition:transform .3s ease, box-shadow .3s ease;}
+  /* warm rounded card with a soft shadow */
+  .r-card{min-width:296px; max-width:296px; background:var(--paper); border-radius:18px; padding:28px 26px; box-shadow:0 16px 32px rgba(43,23,18,.12); position:relative; flex-shrink:0; transition:transform .3s ease, box-shadow .3s ease;}
   .r-card:hover{transform:translateY(-6px); box-shadow:0 24px 44px rgba(43,23,18,.18);}
   .r-card .quote-mark{width:30px; height:22px; margin-bottom:14px; color:var(--maroon); opacity:.5;}
   .r-card p{font-size:14.5px; color:var(--ink); margin-bottom:20px; min-height:112px;}
@@ -559,10 +559,17 @@ const canonicalURL = "https://rajubhaidabeliwale.com/";
     const nudgeAmount = () => ((track.querySelector('.r-card') as HTMLElement)?.offsetWidth ?? 296) + 24;
 
     if (prefersReducedMotion) {
-      // no auto-drift: arrows just do a plain native scroll
-      track.style.overflowX = 'auto';
-      prevBtn?.addEventListener('click', () => track.scrollBy({ left: -nudgeAmount(), behavior: 'smooth' }));
-      nextBtn?.addEventListener('click', () => track.scrollBy({ left: nudgeAmount(), behavior: 'smooth' }));
+      // no auto-drift: arrows just do a plain native scroll.
+      // The track is as wide as all its cards (width:max-content), so it can't scroll itself —
+      // the scrolling element is the viewport that clips it. The duplicated set is only needed
+      // for the seamless loop, so it is hidden here to avoid showing every review twice.
+      const viewport = track.parentElement as HTMLElement;
+      viewport.style.overflowX = 'auto';
+      viewport.style.scrollbarWidth = 'none';
+      (track.lastElementChild as HTMLElement | null)?.setAttribute('hidden', '');
+      (track.lastElementChild as HTMLElement | null)?.style.setProperty('display', 'none');
+      prevBtn?.addEventListener('click', () => viewport.scrollBy({ left: -nudgeAmount(), behavior: 'smooth' }));
+      nextBtn?.addEventListener('click', () => viewport.scrollBy({ left: nudgeAmount(), behavior: 'smooth' }));
     } else {
       const speed = 70; // px/second
       let half = oneSetWidth();

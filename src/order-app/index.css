@@ -262,6 +262,8 @@
     display: none;
   }
   .categories-list {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
     flex-direction: row;
     overflow-x: auto;
     padding: 10px 16px;
@@ -290,6 +292,48 @@
   .cat-row.is-active .cat-row-count {
     background: rgba(255, 255, 255, 0.28);
     color: var(--text-white);
+  }
+  .categories-list::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Desktop: the list shows "All Items" + 10 categories, the rest scrolls.
+   Rows have a fixed height (long names are cut with an ellipsis, full name on hover)
+   so exactly 10 categories fit. "All Items" stays pinned at the top while scrolling. */
+@media (min-width: 900px) {
+  .categories-list {
+    max-height: calc(11 * 44px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-subtle) transparent;
+  }
+  .categories-list::-webkit-scrollbar {
+    width: 6px;
+  }
+  .categories-list::-webkit-scrollbar-thumb {
+    background: var(--border-subtle);
+    border-radius: 3px;
+  }
+  .cat-row {
+    box-sizing: border-box;
+    height: 44px;
+    flex-shrink: 0;
+  }
+  .cat-row-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cat-row-all {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg-card);
+  }
+  .cat-row-all.is-active {
+    background: #fdecee;
   }
 }
 

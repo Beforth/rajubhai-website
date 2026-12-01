@@ -60,7 +60,7 @@ const stepTitle = {
 export const Checkout = () => {
   const { cartItems, requestItems, itemsSig, lineQuotes, checkout, grandTotal, itemCount, clearCart, setCartLocked, setQuoteAddress, refreshQuote } =
     useCart();
-  const { user, isAuthenticated, addSavedAddress } = useAuth();
+  const { user, isAuthenticated, addSavedAddress, getAccessToken } = useAuth();
   const { addToast } = useToast();
   const { info, outletId, refreshInfo } = useOutlet();
   const navigate = useNavigate();
@@ -175,13 +175,27 @@ export const Checkout = () => {
     const submittedKeys = cartItems.map((ci) => ci.cartKey);
     if (!keyRef.current) keyRef.current = newIdempotencyKey();
     try {
-      const placed = await shopApi.placeOrder(outletId, {
-        idempotency_key: keyRef.current,
-        customer: { name: customerName.trim(), phone: cleanPhone(customerPhone) },
-        address: { line: streetAddress.trim(), landmark: landmark.trim() },
-        instructions: specialNotes.trim(),
-        items: requestItems,
-      });
+      // Signed-in customers send their token so the order lands in their history.
+      // If the token can't be refreshed, the order still goes through as a guest order.
+      let token = null;
+      if (isAuthenticated) {
+        try {
+          token = await getAccessToken();
+        } catch {
+          token = null;
+        }
+      }
+      const placed = await shopApi.placeOrder(
+        outletId,
+        {
+          idempotency_key: keyRef.current,
+          customer: { name: customerName.trim(), phone: cleanPhone(customerPhone) },
+          address: { line: streetAddress.trim(), landmark: landmark.trim() },
+          instructions: specialNotes.trim(),
+          items: requestItems,
+        },
+        token ? { token } : undefined,
+      );
 
       orderStore.add(placed.public_id, placed.reference);
       try {

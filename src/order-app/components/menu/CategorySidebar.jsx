@@ -25,12 +25,12 @@ export const CategorySidebar = ({
         <span className="cat-total-badge">{totalCount} items</span>
       </div>
 
-      <nav ref={listRef} className="categories-list hide-scrollbar">
+      <nav ref={listRef} className="categories-list">
         <button
           type="button"
           onClick={() => onSelectCategory('all')}
           aria-current={activeCategory === 'all' ? 'true' : undefined}
-          className={`cat-row${activeCategory === 'all' ? ' is-active' : ''}`}
+          className={`cat-row cat-row-all${activeCategory === 'all' ? ' is-active' : ''}`}
         >
           <span className="cat-row-name">All Items</span>
           <span className="cat-row-count">{totalCount}</span>
@@ -43,6 +43,7 @@ export const CategorySidebar = ({
             <button
               key={cat.id}
               type="button"
+              title={cat.name}
               onClick={() => onSelectCategory(cat.id)}
               aria-current={active ? 'true' : undefined}
               className={`cat-row${active ? ' is-active' : ''}`}

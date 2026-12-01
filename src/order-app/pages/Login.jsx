@@ -1,60 +1,67 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Phone, Lock, User, ArrowRight, Sparkles, ShieldCheck, Heart, Award } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Phone, Lock, User, ArrowRight, Eye, EyeOff, ShieldCheck, Award } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Input } from '../components/common/Input';
 
 export const Login = () => {
+  const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
-  const [otp, setOtp] = useState('');
-  const [step, setStep] = useState(1);
-  const [sendingOtp, setSendingOtp] = useState(false);
-  const [verifying, setVerifying] = useState(false);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const { requestOtp, loginWithOtp } = useAuth();
+  const { login, register } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
   const from = location.state?.from?.pathname || '/profile';
+  const isRegister = mode === 'register';
 
-  const handleSendOtp = async (e) => {
+  const switchMode = (next) => {
+    setMode(next);
+    setPassword('');
+    setShowPassword(false);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!phone || phone.length < 10) {
+    if (phone.length !== 10) {
       addToast('Please enter a valid 10-digit mobile number', 'error');
       return;
     }
-
-    setSendingOtp(true);
-    try {
-      const res = await requestOtp(phone);
-      addToast(res.message, 'success');
-      setStep(2);
-    } catch (err) {
-      addToast(err.message || 'Failed to send OTP', 'error');
-    } finally {
-      setSendingOtp(false);
+    if (isRegister && !name.trim()) {
+      addToast('Please enter your name', 'error');
+      return;
     }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    if (!otp) {
-      addToast('Please enter the OTP', 'error');
+    if (!password) {
+      addToast('Please enter your password', 'error');
+      return;
+    }
+    if (isRegister && password.length < 8) {
+      addToast('Password must be at least 8 characters', 'error');
       return;
     }
 
-    setVerifying(true);
+    setSubmitting(true);
     try {
-      await loginWithOtp(phone, otp, name);
+      if (isRegister) {
+        await register(name.trim(), phone, password);
+        // The account exists now; the customer logs in next (phone stays filled in).
+        switchMode('login');
+        addToast('Account created! Please log in to continue.', 'success');
+        return;
+      }
+      await login(phone, password);
       addToast('Welcome to Annapurna’s Rajubhai Dabeliwale!', 'success');
       navigate(from, { replace: true });
     } catch (err) {
-      addToast(err.message || 'Invalid OTP', 'error');
+      addToast(err.message || (isRegister ? 'Could not create your account' : 'Login failed'), 'error');
     } finally {
-      setVerifying(false);
+      setSubmitting(false);
     }
   };
 
@@ -178,105 +185,94 @@ export const Login = () => {
               Customer Portal
             </span>
             <h2 style={{ fontSize: '1.75rem', color: 'var(--brand-maroon)', marginTop: 4, marginBottom: 6, fontWeight: 900 }}>
-              {step === 1 ? 'Welcome Back!' : 'Verify Mobile OTP'}
+              {isRegister ? 'Create Your Account' : 'Welcome Back!'}
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem', margin: 0 }}>
-              {step === 1
-                ? 'Enter your mobile number to sign in or create an account.'
-                : `We sent a 4-digit code to +91 ${phone}`}
+              {isRegister
+                ? 'Sign up with your mobile number and a password.'
+                : 'Log in with your mobile number and password.'}
             </p>
           </div>
 
-          {step === 1 ? (
-            <form onSubmit={handleSendOtp} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            {isRegister && (
               <Input
-                label="Your Full Name (Optional)"
+                label="Your Full Name *"
                 placeholder="e.g. Ramesh Patel"
                 icon={<User size={18} />}
                 value={name}
+                maxLength={120}
+                autoComplete="name"
                 onChange={(e) => setName(e.target.value)}
-              />
-
-              <Input
-                label="Mobile Number *"
-                placeholder="10-digit mobile number"
-                type="tel"
-                maxLength={10}
-                icon={<Phone size={18} />}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                 required
               />
+            )}
 
-              {/* Demo Hint Banner */}
-              <div
-                style={{
-                  backgroundColor: 'var(--bg-soft)',
-                  padding: '12px 16px',
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: '0.84rem',
-                  color: 'var(--brand-maroon)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                <Sparkles size={18} color="var(--brand-red)" />
-                <span>
-                  Demo Instant OTP: <strong style={{ color: 'var(--brand-red)' }}>1987</strong> (Our founding year!)
-                </span>
-              </div>
+            <Input
+              label="Mobile Number *"
+              placeholder="10-digit mobile number"
+              type="tel"
+              maxLength={10}
+              icon={<Phone size={18} />}
+              value={phone}
+              autoComplete="tel-national"
+              onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+              required
+            />
 
-              <button
-                type="submit"
-                disabled={sendingOtp}
-                className="btn-brand-primary"
-                style={{ width: '100%', padding: '15px', fontSize: '1.02rem', marginTop: 4 }}
-              >
-                <span>{sendingOtp ? 'Sending OTP...' : 'Get OTP Code'}</span>
-                <ArrowRight size={18} />
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifyOtp} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              <Input
-                label="Enter 4-Digit OTP *"
-                placeholder="e.g. 1987"
-                maxLength={4}
-                icon={<Lock size={18} />}
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                required
-              />
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Input
+              label="Password *"
+              placeholder={isRegister ? 'At least 8 characters' : 'Your password'}
+              type={showPassword ? 'text' : 'password'}
+              icon={<Lock size={18} />}
+              value={password}
+              maxLength={128}
+              autoComplete={isRegister ? 'new-password' : 'current-password'}
+              onChange={(e) => setPassword(e.target.value)}
+              rightIcon={
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
-                  style={{ fontSize: '0.86rem', color: 'var(--brand-maroon)', fontWeight: 700 }}
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  style={{ display: 'flex', color: 'inherit', cursor: 'pointer' }}
                 >
-                  Change Mobile
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => addToast('Resent demo OTP: 1987', 'info')}
-                  style={{ fontSize: '0.86rem', color: 'var(--brand-red)', fontWeight: 800 }}
-                >
-                  Resend OTP
-                </button>
-              </div>
+              }
+              required
+            />
 
-              <button
-                type="submit"
-                disabled={verifying}
-                className="btn-brand-primary"
-                style={{ width: '100%', padding: '15px', fontSize: '1.02rem', marginTop: 4 }}
-              >
-                <span>{verifying ? 'Verifying...' : 'Verify & Continue'}</span>
-              </button>
-            </form>
-          )}
+            {!isRegister && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                Forgot your password? Please contact the restaurant.
+              </span>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-brand-primary"
+              style={{ width: '100%', padding: '15px', fontSize: '1.02rem', marginTop: 4 }}
+            >
+              <span>
+                {submitting
+                  ? isRegister ? 'Creating account...' : 'Logging in...'
+                  : isRegister ? 'Create Account' : 'Log In'}
+              </span>
+              <ArrowRight size={18} />
+            </button>
+          </form>
+
+          <div style={{ textAlign: 'center', marginTop: 18, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+            {isRegister ? 'Already have an account? ' : 'New here? '}
+            <button
+              type="button"
+              onClick={() => switchMode(isRegister ? 'login' : 'register')}
+              style={{ color: 'var(--brand-red)', fontWeight: 800, cursor: 'pointer' }}
+            >
+              {isRegister ? 'Log in' : 'Create an account'}
+            </button>
+          </div>
 
           {/* Guest Continue Link */}
           <div
